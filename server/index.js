@@ -3,6 +3,7 @@ require("dotenv").config({ override: true });
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
+const redis = require("redis");
 const path=require("path")
 
 const authRoutes = require("./routes/authRoutes");
@@ -20,6 +21,15 @@ for (const key of ["DB_URL", "JWT_SECRET"]) {
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+// Redis client for rate limiting and caching
+const redisClient = redis.createClient({
+  socket: {
+    host: process.env.REDIS_HOST || "localhost",
+    port: parseInt(process.env.REDIS_PORT || "6379", 10),
+  },
+});
+redisClient.connect().catch(console.error);
 
 app.use(express.json({ limit: "100kb" }));
 
@@ -55,3 +65,5 @@ mongoose
     console.error("Database connection failed:", err.message);
     process.exit(1);
   });
+
+module.exports = { redisClient };

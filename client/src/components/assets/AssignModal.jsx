@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { api } from "../../lib/api";
 import { idOf } from "../../lib/assets";
-import { ROLE_LABELS } from "../../lib/roles";
+import { ROLES, ROLE_LABELS } from "../../lib/roles";
 import ModalShell from "../ModalShell";
 import Select from "../Select";
 import Button from "../Button";
 
 export default function AssignModal({ asset, people, onClose, onDone }) {
+  // Only Field Technicians can be assigned to assets (never Admin or Manager)
+  const technicians = people.filter((p) => p.role === ROLES.TECHNICIAN);
   const current = idOf(asset.assignedTo) || "";
   const [userId, setUserId] = useState(current);
   const [busy, setBusy] = useState(""); // "assign" | "unassign" | ""
@@ -41,16 +43,30 @@ export default function AssignModal({ asset, people, onClose, onDone }) {
         )}
 
         <Select label="Assign to" id="assignee" value={userId} onChange={(e) => setUserId(e.target.value)}>
-          <option value="">Choose a person…</option>
-          {people.map((p) => (
-            <option key={idOf(p)} value={idOf(p)}>
-              {p.name} · {ROLE_LABELS[p.role] || p.role}
-            </option>
-          ))}
+          <option value="">Choose a technician…</option>
+          {technicians.map((t) => {
+            const isOverloaded = t.assetCount >= 3;
+            return (
+              <option
+                key={idOf(t)}
+                value={idOf(t)}
+                disabled={isOverloaded && idOf(t) !== current}
+                className={isOverloaded ? "text-red-600 font-semibold" : ""}
+              >
+                {t.name} ({t.assetCount}/3 assets) {isOverloaded ? " - OVERLOADED" : ""}
+              </option>
+            );
+          })}
         </Select>
 
-        {people.length === 0 && (
-          <p className="text-sm text-slate-500">No active users found. Add team members on the Users page first.</p>
+        {technicians.length === 0 && (
+          <p className="text-sm text-slate-500">No field technicians available. Add technicians on the Users page first.</p>
+        )}
+
+        {userId && technicians.find((t) => idOf(t) === userId)?.assetCount >= 3 && userId !== current && (
+          <p className="text-sm font-medium text-red-600">
+            This technician has reached the maximum limit of 3 assets.
+          </p>
         )}
 
         <div className="flex flex-wrap gap-3 pt-2">

@@ -1,5 +1,5 @@
 const User = require("../models/userModel");
-const Asset=require("../models/assetModel");
+const Asset = require("../models/assetModel");
 const { ROLES, ROLE_LIST } = require("../constants");
 const {
   asyncHandler,
@@ -54,7 +54,21 @@ module.exports.listUsers = asyncHandler(async (req, res) => {
     User.countDocuments(filter),
   ]);
 
-  res.json(paginated(data, total, p));
+  // Add asset count to each user (for technician workload management)
+  const usersWithCount = await Promise.all(
+    data.map(async (user) => {
+      const assetCount = await Asset.countDocuments({
+        tenantId: req.user.tenantId,
+        assignedTo: user._id,
+      });
+      return {
+        ...user.toObject(),
+        assetCount,
+      };
+    })
+  );
+
+  res.json(paginated(usersWithCount, total, p));
 });
 
 // PATCH /api/users/:id   (admin)   { name?, role?, isActive? }
