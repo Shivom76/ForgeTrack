@@ -1,6 +1,0 @@
-{
-  "dependencies": {
-    "crypto": "^1.0.1",
-    "redis": "^6.4.0"
-  }
-}
